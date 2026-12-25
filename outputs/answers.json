@@ -1,0 +1,146 @@
+[
+  {
+    "q": "How many delivered orders are there after cleaning (all 16 weeks)?",
+    "sql": "SELECT count(*) AS deliveries FROM delivered;",
+    "rows": [
+      {
+        "deliveries": 316981
+      }
+    ]
+  },
+  {
+    "q": "What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.",
+    "sql": "SELECT city, sum(gmv-refund) AS net_gmv\nFROM post GROUP BY city ORDER BY net_gmv DESC;",
+    "rows": [
+      {
+        "city": "Bengaluru",
+        "net_gmv": 32123771.74
+      },
+      {
+        "city": "Mumbai",
+        "net_gmv": 29164027.49
+      },
+      {
+        "city": "Gurugram",
+        "net_gmv": 17017372.66
+      },
+      {
+        "city": "Hyderabad",
+        "net_gmv": 16815852.52
+      }
+    ]
+  },
+  {
+    "q": "What share of orders since launch are night orders (%)?",
+    "sql": "SELECT 100.0*countif(band='Night')/count(*) AS night_pct FROM post;",
+    "rows": [
+      {
+        "night_pct": 16.890390615
+      }
+    ]
+  },
+  {
+    "q": "What is the average order value (GMV) of night orders and of day orders since launch?",
+    "sql": "SELECT band, avg(gmv) AS aov FROM post GROUP BY band ORDER BY band DESC;",
+    "rows": [
+      {
+        "band": "Night",
+        "aov": 475.075972464
+      },
+      {
+        "band": "Day",
+        "aov": 575.300770728
+      }
+    ]
+  },
+  {
+    "q": "What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?",
+    "sql": "SELECT band, 100.0*countif(ontime)/count(*) AS on_time_pct\nFROM post GROUP BY band ORDER BY band DESC;",
+    "rows": [
+      {
+        "band": "Night",
+        "on_time_pct": 80.312169853
+      },
+      {
+        "band": "Day",
+        "on_time_pct": 66.584016124
+      }
+    ]
+  },
+  {
+    "q": "What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider cost, packaging and night store cost, including store-nights with no orders)?",
+    "sql": "SELECT band, sum(margin)/sum(orders) AS cm_per_order\nFROM economics GROUP BY band ORDER BY band DESC;",
+    "rows": [
+      {
+        "band": "Night",
+        "cm_per_order": -21.521774515
+      },
+      {
+        "band": "Day",
+        "cm_per_order": 97.174277853
+      }
+    ]
+  },
+  {
+    "q": "Which city has the most negative contribution margin per night order?",
+    "sql": "SELECT city, margin/orders AS night_cm_per_order\nFROM economics WHERE band='Night' ORDER BY night_cm_per_order LIMIT 1;",
+    "rows": [
+      {
+        "city": "Hyderabad",
+        "night_cm_per_order": -52.143089192
+      }
+    ]
+  },
+  {
+    "q": "What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?",
+    "sql": "SELECT 100.0*countif(orders>=2)/countif(orders>=1) AS repeat_pct FROM assigned;",
+    "rows": [
+      {
+        "repeat_pct": 85.71587868
+      }
+    ]
+  },
+  {
+    "q": "What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?",
+    "sql": "SELECT band, 100.0*sum(refund)/sum(gmv) AS refund_pct\nFROM post GROUP BY band ORDER BY band DESC;",
+    "rows": [
+      {
+        "band": "Night",
+        "refund_pct": 2.718752411
+      },
+      {
+        "band": "Day",
+        "refund_pct": 1.810398085
+      }
+    ]
+  },
+  {
+    "q": "How many duplicate order rows did you remove?",
+    "sql": "SELECT count(*)-count(DISTINCT order_id) AS duplicates_removed FROM raw;",
+    "rows": [
+      {
+        "duplicates_removed": 3702
+      }
+    ]
+  },
+  {
+    "q": "How many raw rows have timestamps stamped in UTC?",
+    "sql": "SELECT countif(ends_with(created_at,'Z')) AS utc_rows FROM raw;",
+    "rows": [
+      {
+        "utc_rows": 102224.0
+      }
+    ]
+  },
+  {
+    "q": "Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?",
+    "sql": "WITH rates AS (\n SELECT avg(orders) FILTER(arm='free_delivery') AS free_per_user,\n        avg(orders) FILTER(arm='control') AS control_per_user FROM assigned\n)\nSELECT *,100*(free_per_user/control_per_user-1) AS lift_pct FROM rates;",
+    "rows": [
+      {
+        "free_per_user": 0.746705849,
+        "control_per_user": 0.650129174,
+        "lift_pct": 14.854997819
+      }
+    ]
+  }
+]
